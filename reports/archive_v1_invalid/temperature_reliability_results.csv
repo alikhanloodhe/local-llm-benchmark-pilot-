@@ -1,0 +1,351 @@
+model_name,prompt_id,prompt,temperature,run,success,first_attempt_schema_valid,attempts,total_latency_s,task,due_date,priority,category,normalized_output,raw_output,error
+llama3.2:3b,temp_01,Remind me to submit my AI assignment tomorrow at 8 PM and mark it high priority.,0.0,1,True,True,1,2.5771,Submit my AI assignment tomorrow at 8 PM,tomorrow 8 PM,high,academic,"{""category"": ""academic"", ""due_date"": ""tomorrow 8 PM"", ""priority"": ""high"", ""task"": ""Submit my AI assignment tomorrow at 8 PM""}","{
+  ""task"": ""Submit my AI assignment tomorrow at 8 PM"",
+  ""due_date"": ""tomorrow 8 PM"",
+  ""priority"": ""high"",
+  ""category"": ""academic""
+}",
+llama3.2:3b,temp_01,Remind me to submit my AI assignment tomorrow at 8 PM and mark it high priority.,0.0,2,True,True,1,0.5822,Submit my AI assignment tomorrow at 8 PM,tomorrow 8 PM,high,academic,"{""category"": ""academic"", ""due_date"": ""tomorrow 8 PM"", ""priority"": ""high"", ""task"": ""Submit my AI assignment tomorrow at 8 PM""}","{
+  ""task"": ""Submit my AI assignment tomorrow at 8 PM"",
+  ""due_date"": ""tomorrow 8 PM"",
+  ""priority"": ""high"",
+  ""category"": ""academic""
+}",
+llama3.2:3b,temp_01,Remind me to submit my AI assignment tomorrow at 8 PM and mark it high priority.,0.0,3,True,True,1,0.5886,Submit my AI assignment tomorrow at 8 PM,tomorrow 8 PM,high,academic,"{""category"": ""academic"", ""due_date"": ""tomorrow 8 PM"", ""priority"": ""high"", ""task"": ""Submit my AI assignment tomorrow at 8 PM""}","{
+  ""task"": ""Submit my AI assignment tomorrow at 8 PM"",
+  ""due_date"": ""tomorrow 8 PM"",
+  ""priority"": ""high"",
+  ""category"": ""academic""
+}",
+llama3.2:3b,temp_01,Remind me to submit my AI assignment tomorrow at 8 PM and mark it high priority.,0.7,1,True,True,1,0.5347,Submit my AI assignment,tomorrow 8 PM,high,academic,"{""category"": ""academic"", ""due_date"": ""tomorrow 8 PM"", ""priority"": ""high"", ""task"": ""Submit my AI assignment""}","{
+  ""task"": ""Submit my AI assignment"",
+  ""due_date"": ""tomorrow 8 PM"",
+  ""priority"": ""high"",
+  ""category"": ""academic""
+}",
+llama3.2:3b,temp_01,Remind me to submit my AI assignment tomorrow at 8 PM and mark it high priority.,0.7,2,True,True,1,0.5322,submit my AI assignment,tomorrow 8 PM,high,academic,"{""category"": ""academic"", ""due_date"": ""tomorrow 8 PM"", ""priority"": ""high"", ""task"": ""submit my AI assignment""}","{
+  ""task"": ""submit my AI assignment"",
+  ""due_date"": ""tomorrow 8 PM"",
+  ""priority"": ""high"",
+  ""category"": ""academic""
+}",
+llama3.2:3b,temp_01,Remind me to submit my AI assignment tomorrow at 8 PM and mark it high priority.,0.7,3,True,True,1,0.5278,Submit my AI assignment,tomorrow 8 PM,high,work,"{""category"": ""work"", ""due_date"": ""tomorrow 8 PM"", ""priority"": ""high"", ""task"": ""Submit my AI assignment""}","{
+  ""task"": ""Submit my AI assignment"",
+  ""due_date"": ""tomorrow 8 PM"",
+  ""priority"": ""high"",
+  ""category"": ""work""
+}",
+llama3.2:3b,temp_02,Add a task to send the Q2 sales deck to Maria next Friday morning. It is work and medium priority.,0.0,1,True,True,1,0.6323,send the Q2 sales deck to Maria next Friday morning,next Friday morning,medium,work,"{""category"": ""work"", ""due_date"": ""next Friday morning"", ""priority"": ""medium"", ""task"": ""send the Q2 sales deck to Maria next Friday morning""}","{
+  ""task"": ""send the Q2 sales deck to Maria next Friday morning"",
+  ""due_date"": ""next Friday morning"",
+  ""priority"": ""medium"",
+  ""category"": ""work""
+}",
+llama3.2:3b,temp_02,Add a task to send the Q2 sales deck to Maria next Friday morning. It is work and medium priority.,0.0,2,True,True,1,0.5813,send the Q2 sales deck to Maria next Friday morning,next Friday morning,medium,work,"{""category"": ""work"", ""due_date"": ""next Friday morning"", ""priority"": ""medium"", ""task"": ""send the Q2 sales deck to Maria next Friday morning""}","{
+  ""task"": ""send the Q2 sales deck to Maria next Friday morning"",
+  ""due_date"": ""next Friday morning"",
+  ""priority"": ""medium"",
+  ""category"": ""work""
+}",
+llama3.2:3b,temp_02,Add a task to send the Q2 sales deck to Maria next Friday morning. It is work and medium priority.,0.0,3,True,True,1,0.582,send the Q2 sales deck to Maria next Friday morning,next Friday morning,medium,work,"{""category"": ""work"", ""due_date"": ""next Friday morning"", ""priority"": ""medium"", ""task"": ""send the Q2 sales deck to Maria next Friday morning""}","{
+  ""task"": ""send the Q2 sales deck to Maria next Friday morning"",
+  ""due_date"": ""next Friday morning"",
+  ""priority"": ""medium"",
+  ""category"": ""work""
+}",
+llama3.2:3b,temp_02,Add a task to send the Q2 sales deck to Maria next Friday morning. It is work and medium priority.,0.7,1,True,True,1,0.5548,send the Q2 sales deck to Maria,next Friday morning,medium,work,"{""category"": ""work"", ""due_date"": ""next Friday morning"", ""priority"": ""medium"", ""task"": ""send the Q2 sales deck to Maria""}","{
+  ""task"": ""send the Q2 sales deck to Maria"",
+  ""due_date"": ""next Friday morning"",
+  ""priority"": ""medium"",
+  ""category"": ""work""
+}",
+llama3.2:3b,temp_02,Add a task to send the Q2 sales deck to Maria next Friday morning. It is work and medium priority.,0.7,2,True,True,1,0.5859,Send the Q2 sales deck to Maria next Friday morning,next Friday morning,medium,work,"{""category"": ""work"", ""due_date"": ""next Friday morning"", ""priority"": ""medium"", ""task"": ""Send the Q2 sales deck to Maria next Friday morning""}","{
+  ""task"": ""Send the Q2 sales deck to Maria next Friday morning"",
+  ""due_date"": ""next Friday morning"",
+  ""priority"": ""medium"",
+  ""category"": ""work""
+}",
+llama3.2:3b,temp_02,Add a task to send the Q2 sales deck to Maria next Friday morning. It is work and medium priority.,0.7,3,True,True,1,0.5293,Send the Q2 sales deck to Maria next Friday morning,next Friday morning,medium,work,"{""category"": ""work"", ""due_date"": ""next Friday morning"", ""priority"": ""medium"", ""task"": ""Send the Q2 sales deck to Maria next Friday morning""}","{""task"": ""Send the Q2 sales deck to Maria next Friday morning"", ""due_date"": ""next Friday morning"", ""priority"": ""medium"", ""category"": ""work""}",
+llama3.2:3b,temp_03,"I need to book a dentist appointment sometime next week, not urgent.",0.0,1,True,True,1,0.5448,Book a dentist appointment,next week,medium,other,"{""category"": ""other"", ""due_date"": ""next week"", ""priority"": ""medium"", ""task"": ""Book a dentist appointment""}","{
+  ""task"": ""Book a dentist appointment"",
+  ""due_date"": ""next week"",
+  ""priority"": ""medium"",
+  ""category"": ""other""
+}",
+llama3.2:3b,temp_03,"I need to book a dentist appointment sometime next week, not urgent.",0.0,2,True,True,1,0.5053,Book a dentist appointment,next week,medium,other,"{""category"": ""other"", ""due_date"": ""next week"", ""priority"": ""medium"", ""task"": ""Book a dentist appointment""}","{
+  ""task"": ""Book a dentist appointment"",
+  ""due_date"": ""next week"",
+  ""priority"": ""medium"",
+  ""category"": ""other""
+}",
+llama3.2:3b,temp_03,"I need to book a dentist appointment sometime next week, not urgent.",0.0,3,True,True,1,0.4985,Book a dentist appointment,next week,medium,other,"{""category"": ""other"", ""due_date"": ""next week"", ""priority"": ""medium"", ""task"": ""Book a dentist appointment""}","{
+  ""task"": ""Book a dentist appointment"",
+  ""due_date"": ""next week"",
+  ""priority"": ""medium"",
+  ""category"": ""other""
+}",
+llama3.2:3b,temp_03,"I need to book a dentist appointment sometime next week, not urgent.",0.7,1,True,True,1,0.4945,book a dentist appointment,next week,medium,work,"{""category"": ""work"", ""due_date"": ""next week"", ""priority"": ""medium"", ""task"": ""book a dentist appointment""}","{
+  ""task"": ""book a dentist appointment"",
+  ""due_date"": ""next week"",
+  ""priority"": ""medium"",
+  ""category"": ""work""
+}",
+llama3.2:3b,temp_03,"I need to book a dentist appointment sometime next week, not urgent.",0.7,2,True,True,1,0.5122,book a dentist appointment,next week,medium,work,"{""category"": ""work"", ""due_date"": ""next week"", ""priority"": ""medium"", ""task"": ""book a dentist appointment""}","{
+  ""task"": ""book a dentist appointment"",
+  ""due_date"": ""next week"",
+  ""priority"": ""medium"",
+  ""category"": ""work""
+}",
+llama3.2:3b,temp_03,"I need to book a dentist appointment sometime next week, not urgent.",0.7,3,True,True,1,0.5095,Book a dentist appointment,next week,medium,other,"{""category"": ""other"", ""due_date"": ""next week"", ""priority"": ""medium"", ""task"": ""Book a dentist appointment""}","{
+  ""task"": ""Book a dentist appointment"",
+  ""due_date"": ""next week"",
+  ""priority"": ""medium"",
+  ""category"": ""other""
+}",
+llama3.2:3b,temp_04,Please remind me tonight at 9 to pay the electricity bill. This is important.,0.0,1,True,True,1,0.5765,pay the electricity bill,tonight 9 PM,high,work,"{""category"": ""work"", ""due_date"": ""tonight 9 PM"", ""priority"": ""high"", ""task"": ""pay the electricity bill""}","{
+  ""task"": ""pay the electricity bill"",
+  ""due_date"": ""tonight 9 PM"",
+  ""priority"": ""high"",
+  ""category"": ""work""
+}",
+llama3.2:3b,temp_04,Please remind me tonight at 9 to pay the electricity bill. This is important.,0.0,2,True,True,1,0.5416,pay the electricity bill,tonight 9 PM,high,work,"{""category"": ""work"", ""due_date"": ""tonight 9 PM"", ""priority"": ""high"", ""task"": ""pay the electricity bill""}","{
+  ""task"": ""pay the electricity bill"",
+  ""due_date"": ""tonight 9 PM"",
+  ""priority"": ""high"",
+  ""category"": ""work""
+}",
+llama3.2:3b,temp_04,Please remind me tonight at 9 to pay the electricity bill. This is important.,0.0,3,True,True,1,0.5388,pay the electricity bill,tonight 9 PM,high,work,"{""category"": ""work"", ""due_date"": ""tonight 9 PM"", ""priority"": ""high"", ""task"": ""pay the electricity bill""}","{
+  ""task"": ""pay the electricity bill"",
+  ""due_date"": ""tonight 9 PM"",
+  ""priority"": ""high"",
+  ""category"": ""work""
+}",
+llama3.2:3b,temp_04,Please remind me tonight at 9 to pay the electricity bill. This is important.,0.7,1,True,True,1,0.5318,pay the electricity bill,tonight at 9,high,work,"{""category"": ""work"", ""due_date"": ""tonight at 9"", ""priority"": ""high"", ""task"": ""pay the electricity bill""}","{
+  ""task"": ""pay the electricity bill"",
+  ""due_date"": ""tonight at 9"",
+  ""priority"": ""high"",
+  ""category"": ""work""
+}",
+llama3.2:3b,temp_04,Please remind me tonight at 9 to pay the electricity bill. This is important.,0.7,2,True,True,1,0.5342,pay the electricity bill,tonight 9 PM,high,work,"{""category"": ""work"", ""due_date"": ""tonight 9 PM"", ""priority"": ""high"", ""task"": ""pay the electricity bill""}","{
+  ""task"": ""pay the electricity bill"",
+  ""due_date"": ""tonight 9 PM"",
+  ""priority"": ""high"",
+  ""category"": ""work""
+}",
+llama3.2:3b,temp_04,Please remind me tonight at 9 to pay the electricity bill. This is important.,0.7,3,True,True,1,0.5444,pay the electricity bill,tonight at 9 PM,high,other,"{""category"": ""other"", ""due_date"": ""tonight at 9 PM"", ""priority"": ""high"", ""task"": ""pay the electricity bill""}","{
+  ""task"": ""pay the electricity bill"",
+  ""due_date"": ""tonight at 9 PM"",
+  ""priority"": ""high"",
+  ""category"": ""other""
+}",
+llama3.2:3b,temp_05,Create a reminder for Monday 10 AM to review the pull request for the benchmark code.,0.0,1,True,True,1,0.5887,review the pull request for the benchmark code,Monday 10 AM,medium,work,"{""category"": ""work"", ""due_date"": ""Monday 10 AM"", ""priority"": ""medium"", ""task"": ""review the pull request for the benchmark code""}","{
+  ""task"": ""review the pull request for the benchmark code"",
+  ""due_date"": ""Monday 10 AM"",
+  ""priority"": ""medium"",
+  ""category"": ""work""
+}",
+llama3.2:3b,temp_05,Create a reminder for Monday 10 AM to review the pull request for the benchmark code.,0.0,2,True,True,1,0.5645,review the pull request for the benchmark code,Monday 10 AM,medium,work,"{""category"": ""work"", ""due_date"": ""Monday 10 AM"", ""priority"": ""medium"", ""task"": ""review the pull request for the benchmark code""}","{
+  ""task"": ""review the pull request for the benchmark code"",
+  ""due_date"": ""Monday 10 AM"",
+  ""priority"": ""medium"",
+  ""category"": ""work""
+}",
+llama3.2:3b,temp_05,Create a reminder for Monday 10 AM to review the pull request for the benchmark code.,0.0,3,True,True,1,0.5628,review the pull request for the benchmark code,Monday 10 AM,medium,work,"{""category"": ""work"", ""due_date"": ""Monday 10 AM"", ""priority"": ""medium"", ""task"": ""review the pull request for the benchmark code""}","{
+  ""task"": ""review the pull request for the benchmark code"",
+  ""due_date"": ""Monday 10 AM"",
+  ""priority"": ""medium"",
+  ""category"": ""work""
+}",
+llama3.2:3b,temp_05,Create a reminder for Monday 10 AM to review the pull request for the benchmark code.,0.7,1,True,True,1,0.5617,Review the pull request for the benchmark code,Monday 10 AM,medium,work,"{""category"": ""work"", ""due_date"": ""Monday 10 AM"", ""priority"": ""medium"", ""task"": ""Review the pull request for the benchmark code""}","{
+  ""task"": ""Review the pull request for the benchmark code"",
+  ""due_date"": ""Monday 10 AM"",
+  ""priority"": ""medium"",
+  ""category"": ""work""
+}",
+llama3.2:3b,temp_05,Create a reminder for Monday 10 AM to review the pull request for the benchmark code.,0.7,2,True,True,1,0.566,review the pull request for the benchmark code,Monday 10 AM,medium,work,"{""category"": ""work"", ""due_date"": ""Monday 10 AM"", ""priority"": ""medium"", ""task"": ""review the pull request for the benchmark code""}","{
+  ""task"": ""review the pull request for the benchmark code"",
+  ""due_date"": ""Monday 10 AM"",
+  ""priority"": ""medium"",
+  ""category"": ""work""
+}",
+llama3.2:3b,temp_05,Create a reminder for Monday 10 AM to review the pull request for the benchmark code.,0.7,3,True,True,1,0.5677,review the pull request for the benchmark code,Monday 10 AM,high,academic,"{""category"": ""academic"", ""due_date"": ""Monday 10 AM"", ""priority"": ""high"", ""task"": ""review the pull request for the benchmark code""}","{
+  ""task"": ""review the pull request for the benchmark code"",
+  ""due_date"": ""Monday 10 AM"",
+  ""priority"": ""high"",
+  ""category"": ""academic""
+}",
+llama3.2:3b,temp_06,"Tomorrow afternoon I should call my advisor about the research proposal, high priority.",0.0,1,True,True,1,0.5726,call my advisor about the research proposal,tomorrow afternoon,high,work,"{""category"": ""work"", ""due_date"": ""tomorrow afternoon"", ""priority"": ""high"", ""task"": ""call my advisor about the research proposal""}","{
+  ""task"": ""call my advisor about the research proposal"",
+  ""due_date"": ""tomorrow afternoon"",
+  ""priority"": ""high"",
+  ""category"": ""work""
+}",
+llama3.2:3b,temp_06,"Tomorrow afternoon I should call my advisor about the research proposal, high priority.",0.0,2,True,True,1,0.545,call my advisor about the research proposal,tomorrow afternoon,high,work,"{""category"": ""work"", ""due_date"": ""tomorrow afternoon"", ""priority"": ""high"", ""task"": ""call my advisor about the research proposal""}","{
+  ""task"": ""call my advisor about the research proposal"",
+  ""due_date"": ""tomorrow afternoon"",
+  ""priority"": ""high"",
+  ""category"": ""work""
+}",
+llama3.2:3b,temp_06,"Tomorrow afternoon I should call my advisor about the research proposal, high priority.",0.0,3,True,True,1,0.544,call my advisor about the research proposal,tomorrow afternoon,high,work,"{""category"": ""work"", ""due_date"": ""tomorrow afternoon"", ""priority"": ""high"", ""task"": ""call my advisor about the research proposal""}","{
+  ""task"": ""call my advisor about the research proposal"",
+  ""due_date"": ""tomorrow afternoon"",
+  ""priority"": ""high"",
+  ""category"": ""work""
+}",
+llama3.2:3b,temp_06,"Tomorrow afternoon I should call my advisor about the research proposal, high priority.",0.7,1,True,True,1,0.4242,Call advisor about the research proposal,tomorrow 8 PM,high,academic,"{""category"": ""academic"", ""due_date"": ""tomorrow 8 PM"", ""priority"": ""high"", ""task"": ""Call advisor about the research proposal""}","{""task"":""Call advisor about the research proposal"",""due_date"":""tomorrow 8 PM"",""priority"":""high"",""category"":""academic""}",
+llama3.2:3b,temp_06,"Tomorrow afternoon I should call my advisor about the research proposal, high priority.",0.7,2,True,True,1,0.569,call my advisor about the research proposal,tomorrow 8 PM,high,academic,"{""category"": ""academic"", ""due_date"": ""tomorrow 8 PM"", ""priority"": ""high"", ""task"": ""call my advisor about the research proposal""}","{
+  ""task"": ""call my advisor about the research proposal"",
+  ""due_date"": ""tomorrow 8 PM"",
+  ""priority"": ""high"",
+  ""category"": ""academic""
+}",
+llama3.2:3b,temp_06,"Tomorrow afternoon I should call my advisor about the research proposal, high priority.",0.7,3,True,True,1,0.5449,call my advisor about the research proposal,tomorrow afternoon,high,work,"{""category"": ""work"", ""due_date"": ""tomorrow afternoon"", ""priority"": ""high"", ""task"": ""call my advisor about the research proposal""}","{
+  ""task"": ""call my advisor about the research proposal"",
+  ""due_date"": ""tomorrow afternoon"",
+  ""priority"": ""high"",
+  ""category"": ""work""
+}",
+llama3.2:3b,temp_07,Put grocery shopping for Saturday on my list. It is personal and low priority.,0.0,1,True,True,1,0.5708,Put grocery shopping for Saturday on my list,Saturday,low,personal,"{""category"": ""personal"", ""due_date"": ""Saturday"", ""priority"": ""low"", ""task"": ""Put grocery shopping for Saturday on my list""}","{
+  ""task"": ""Put grocery shopping for Saturday on my list"",
+  ""due_date"": ""Saturday"",
+  ""priority"": ""low"",
+  ""category"": ""personal""
+}",
+llama3.2:3b,temp_07,Put grocery shopping for Saturday on my list. It is personal and low priority.,0.0,2,True,True,1,0.5406,Put grocery shopping for Saturday on my list,Saturday,low,personal,"{""category"": ""personal"", ""due_date"": ""Saturday"", ""priority"": ""low"", ""task"": ""Put grocery shopping for Saturday on my list""}","{
+  ""task"": ""Put grocery shopping for Saturday on my list"",
+  ""due_date"": ""Saturday"",
+  ""priority"": ""low"",
+  ""category"": ""personal""
+}",
+llama3.2:3b,temp_07,Put grocery shopping for Saturday on my list. It is personal and low priority.,0.0,3,True,True,1,0.5416,Put grocery shopping for Saturday on my list,Saturday,low,personal,"{""category"": ""personal"", ""due_date"": ""Saturday"", ""priority"": ""low"", ""task"": ""Put grocery shopping for Saturday on my list""}","{
+  ""task"": ""Put grocery shopping for Saturday on my list"",
+  ""due_date"": ""Saturday"",
+  ""priority"": ""low"",
+  ""category"": ""personal""
+}",
+llama3.2:3b,temp_07,Put grocery shopping for Saturday on my list. It is personal and low priority.,0.7,1,True,True,1,0.4972,Grocery shopping for Saturday,Saturday,low,personal,"{""category"": ""personal"", ""due_date"": ""Saturday"", ""priority"": ""low"", ""task"": ""Grocery shopping for Saturday""}","{
+  ""task"": ""Grocery shopping for Saturday"",
+  ""due_date"": ""Saturday"",
+  ""priority"": ""low"",
+  ""category"": ""personal""
+}",
+llama3.2:3b,temp_07,Put grocery shopping for Saturday on my list. It is personal and low priority.,0.7,2,True,True,1,0.5838,Put grocery shopping for Saturday on my list,tomorrow 8 PM,low,personal,"{""category"": ""personal"", ""due_date"": ""tomorrow 8 PM"", ""priority"": ""low"", ""task"": ""Put grocery shopping for Saturday on my list""}","{
+  ""task"": ""Put grocery shopping for Saturday on my list"",
+  ""due_date"": ""tomorrow 8 PM"",
+  ""priority"": ""low"",
+  ""category"": ""personal""
+}",
+llama3.2:3b,temp_07,Put grocery shopping for Saturday on my list. It is personal and low priority.,0.7,3,True,True,1,0.4853,grocery shopping,Saturday,low,personal,"{""category"": ""personal"", ""due_date"": ""Saturday"", ""priority"": ""low"", ""task"": ""grocery shopping""}","{
+  ""task"": ""grocery shopping"",
+  ""due_date"": ""Saturday"",
+  ""priority"": ""low"",
+  ""category"": ""personal""
+}",
+llama3.2:3b,temp_08,Remind me on June 20 at 3 PM to renew the software license for the office.,0.0,1,True,True,1,0.6151,Renew the software license for the office,June 20 at 3 PM,high,work,"{""category"": ""work"", ""due_date"": ""June 20 at 3 PM"", ""priority"": ""high"", ""task"": ""Renew the software license for the office""}","{
+  ""task"": ""Renew the software license for the office"",
+  ""due_date"": ""June 20 at 3 PM"",
+  ""priority"": ""high"",
+  ""category"": ""work""
+}",
+llama3.2:3b,temp_08,Remind me on June 20 at 3 PM to renew the software license for the office.,0.0,2,True,True,1,0.5931,Renew the software license for the office,June 20 at 3 PM,high,work,"{""category"": ""work"", ""due_date"": ""June 20 at 3 PM"", ""priority"": ""high"", ""task"": ""Renew the software license for the office""}","{
+  ""task"": ""Renew the software license for the office"",
+  ""due_date"": ""June 20 at 3 PM"",
+  ""priority"": ""high"",
+  ""category"": ""work""
+}",
+llama3.2:3b,temp_08,Remind me on June 20 at 3 PM to renew the software license for the office.,0.0,3,True,True,1,0.594,Renew the software license for the office,June 20 at 3 PM,high,work,"{""category"": ""work"", ""due_date"": ""June 20 at 3 PM"", ""priority"": ""high"", ""task"": ""Renew the software license for the office""}","{
+  ""task"": ""Renew the software license for the office"",
+  ""due_date"": ""June 20 at 3 PM"",
+  ""priority"": ""high"",
+  ""category"": ""work""
+}",
+llama3.2:3b,temp_08,Remind me on June 20 at 3 PM to renew the software license for the office.,0.7,1,True,True,1,0.5905,Renew the software license for the office,June 20 at 3 PM,high,work,"{""category"": ""work"", ""due_date"": ""June 20 at 3 PM"", ""priority"": ""high"", ""task"": ""Renew the software license for the office""}","{
+  ""task"": ""Renew the software license for the office"",
+  ""due_date"": ""June 20 at 3 PM"",
+  ""priority"": ""high"",
+  ""category"": ""work""
+}",
+llama3.2:3b,temp_08,Remind me on June 20 at 3 PM to renew the software license for the office.,0.7,2,True,True,1,0.5931,Renew the software license for the office,June 20 at 3 PM,medium,work,"{""category"": ""work"", ""due_date"": ""June 20 at 3 PM"", ""priority"": ""medium"", ""task"": ""Renew the software license for the office""}","{
+  ""task"": ""Renew the software license for the office"",
+  ""due_date"": ""June 20 at 3 PM"",
+  ""priority"": ""medium"",
+  ""category"": ""work""
+}",
+llama3.2:3b,temp_08,Remind me on June 20 at 3 PM to renew the software license for the office.,0.7,3,True,True,1,0.5925,Renew the software license for the office,June 20 at 3 PM,medium,work,"{""category"": ""work"", ""due_date"": ""June 20 at 3 PM"", ""priority"": ""medium"", ""task"": ""Renew the software license for the office""}","{
+  ""task"": ""Renew the software license for the office"",
+  ""due_date"": ""June 20 at 3 PM"",
+  ""priority"": ""medium"",
+  ""category"": ""work""
+}",
+llama3.2:3b,temp_09,Need to prepare slides for the machine learning seminar by Wednesday evening.,0.0,1,True,True,1,0.5676,Prepare slides for the machine learning seminar,Wednesday evening,high,academic,"{""category"": ""academic"", ""due_date"": ""Wednesday evening"", ""priority"": ""high"", ""task"": ""Prepare slides for the machine learning seminar""}","{
+  ""task"": ""Prepare slides for the machine learning seminar"",
+  ""due_date"": ""Wednesday evening"",
+  ""priority"": ""high"",
+  ""category"": ""academic""
+}",
+llama3.2:3b,temp_09,Need to prepare slides for the machine learning seminar by Wednesday evening.,0.0,2,True,True,1,0.5314,Prepare slides for the machine learning seminar,Wednesday evening,high,academic,"{""category"": ""academic"", ""due_date"": ""Wednesday evening"", ""priority"": ""high"", ""task"": ""Prepare slides for the machine learning seminar""}","{
+  ""task"": ""Prepare slides for the machine learning seminar"",
+  ""due_date"": ""Wednesday evening"",
+  ""priority"": ""high"",
+  ""category"": ""academic""
+}",
+llama3.2:3b,temp_09,Need to prepare slides for the machine learning seminar by Wednesday evening.,0.0,3,True,True,1,0.5271,Prepare slides for the machine learning seminar,Wednesday evening,high,academic,"{""category"": ""academic"", ""due_date"": ""Wednesday evening"", ""priority"": ""high"", ""task"": ""Prepare slides for the machine learning seminar""}","{
+  ""task"": ""Prepare slides for the machine learning seminar"",
+  ""due_date"": ""Wednesday evening"",
+  ""priority"": ""high"",
+  ""category"": ""academic""
+}",
+llama3.2:3b,temp_09,Need to prepare slides for the machine learning seminar by Wednesday evening.,0.7,1,True,True,1,0.5298,prepare slides for the machine learning seminar,Wednesday evening,high,academic,"{""category"": ""academic"", ""due_date"": ""Wednesday evening"", ""priority"": ""high"", ""task"": ""prepare slides for the machine learning seminar""}","{
+  ""task"": ""prepare slides for the machine learning seminar"",
+  ""due_date"": ""Wednesday evening"",
+  ""priority"": ""high"",
+  ""category"": ""academic""
+}",
+llama3.2:3b,temp_09,Need to prepare slides for the machine learning seminar by Wednesday evening.,0.7,2,True,True,1,0.5318,Prepare slides for the machine learning seminar,Wednesday evening,medium,academic,"{""category"": ""academic"", ""due_date"": ""Wednesday evening"", ""priority"": ""medium"", ""task"": ""Prepare slides for the machine learning seminar""}","{
+  ""task"": ""Prepare slides for the machine learning seminar"",
+  ""due_date"": ""Wednesday evening"",
+  ""priority"": ""medium"",
+  ""category"": ""academic""
+}",
+llama3.2:3b,temp_09,Need to prepare slides for the machine learning seminar by Wednesday evening.,0.7,3,True,True,1,0.5335,prepare slides for the machine learning seminar,Wednesday evening,high,work,"{""category"": ""work"", ""due_date"": ""Wednesday evening"", ""priority"": ""high"", ""task"": ""prepare slides for the machine learning seminar""}","{
+  ""task"": ""prepare slides for the machine learning seminar"",
+  ""due_date"": ""Wednesday evening"",
+  ""priority"": ""high"",
+  ""category"": ""work""
+}",
+llama3.2:3b,temp_10,Set a task for this weekend: clean up old benchmark CSV files and archive charts.,0.0,1,True,True,1,0.5935,clean up old benchmark CSV files and archive charts,this weekend,medium,work,"{""category"": ""work"", ""due_date"": ""this weekend"", ""priority"": ""medium"", ""task"": ""clean up old benchmark CSV files and archive charts""}","{
+  ""task"": ""clean up old benchmark CSV files and archive charts"",
+  ""due_date"": ""this weekend"",
+  ""priority"": ""medium"",
+  ""category"": ""work""
+}",
+llama3.2:3b,temp_10,Set a task for this weekend: clean up old benchmark CSV files and archive charts.,0.0,2,True,True,1,0.5591,clean up old benchmark CSV files and archive charts,this weekend,medium,work,"{""category"": ""work"", ""due_date"": ""this weekend"", ""priority"": ""medium"", ""task"": ""clean up old benchmark CSV files and archive charts""}","{
+  ""task"": ""clean up old benchmark CSV files and archive charts"",
+  ""due_date"": ""this weekend"",
+  ""priority"": ""medium"",
+  ""category"": ""work""
+}",
+llama3.2:3b,temp_10,Set a task for this weekend: clean up old benchmark CSV files and archive charts.,0.0,3,True,True,1,0.5573,clean up old benchmark CSV files and archive charts,this weekend,medium,work,"{""category"": ""work"", ""due_date"": ""this weekend"", ""priority"": ""medium"", ""task"": ""clean up old benchmark CSV files and archive charts""}","{
+  ""task"": ""clean up old benchmark CSV files and archive charts"",
+  ""due_date"": ""this weekend"",
+  ""priority"": ""medium"",
+  ""category"": ""work""
+}",
+llama3.2:3b,temp_10,Set a task for this weekend: clean up old benchmark CSV files and archive charts.,0.7,1,True,True,1,0.5601,clean up old benchmark CSV files and archive charts,this weekend,high,other,"{""category"": ""other"", ""due_date"": ""this weekend"", ""priority"": ""high"", ""task"": ""clean up old benchmark CSV files and archive charts""}","{
+  ""task"": ""clean up old benchmark CSV files and archive charts"",
+  ""due_date"": ""this weekend"",
+  ""priority"": ""high"",
+  ""category"": ""other""
+}",
+llama3.2:3b,temp_10,Set a task for this weekend: clean up old benchmark CSV files and archive charts.,0.7,2,True,True,1,0.5575,clean up old benchmark CSV files and archive charts,this weekend,high,work,"{""category"": ""work"", ""due_date"": ""this weekend"", ""priority"": ""high"", ""task"": ""clean up old benchmark CSV files and archive charts""}","{
+  ""task"": ""clean up old benchmark CSV files and archive charts"",
+  ""due_date"": ""this weekend"",
+  ""priority"": ""high"",
+  ""category"": ""work""
+}",
+llama3.2:3b,temp_10,Set a task for this weekend: clean up old benchmark CSV files and archive charts.,0.7,3,True,True,1,0.5518,clean up old benchmark CSV files and archive charts,this weekend,high,other,"{""category"": ""other"", ""due_date"": ""this weekend"", ""priority"": ""high"", ""task"": ""clean up old benchmark CSV files and archive charts""}","{
+  ""task"": ""clean up old benchmark CSV files and archive charts"",
+  ""due_date"": ""this weekend"",
+  ""priority"": ""high"",
+  ""category"": ""other""
+}",

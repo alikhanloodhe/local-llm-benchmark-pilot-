@@ -5,7 +5,11 @@ __pycache__/
 .mypy_cache/
 .venv/
 venv/
-reports/*.csv
-reports/charts/*.png
 .env
+.DS_Store
 
+# Raw CSVs in reports/runs/ are intentionally NOT ignored: they are the
+# evidence behind every number in the generated reports.
+# Ad-hoc outputs from run_benchmark.py / the API are scratch data:
+reports/benchmark_results.csv
+reports/charts/*.png

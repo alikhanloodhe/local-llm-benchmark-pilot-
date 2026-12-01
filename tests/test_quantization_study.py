@@ -1,89 +1,30 @@
-"""Tests for Phase 6 quantization trade-off helpers."""
+"""Fix 6: the quantization study must actually vary only quantization."""
 
 from __future__ import annotations
 
-from pathlib import Path
-
-import pandas as pd
-
-from app.quantization_study import QuantizationMetadata, build_quantization_summary, parse_ollama_show
+from app.quantization_study import QuantizationMetadata, validate_variants
 
 
-def test_parse_ollama_show_extracts_quantization_metadata() -> None:
-    output = """
-      Model
-        architecture        llama
-        parameters          3.2B
-        context length      131072
-        quantization        Q4_K_M
-    """
-
-    metadata = parse_ollama_show("llama3.2:3b", output, size_gb=2.0)
-
-    assert metadata.model_name == "llama3.2:3b"
-    assert metadata.architecture == "llama"
-    assert metadata.parameters == "3.2B"
-    assert metadata.quantization == "Q4_K_M"
-    assert metadata.size_gb == 2.0
+def _meta(name, family="llama", size="3.2B", quant="Q4_K_M", digest=None):
+    return QuantizationMetadata(name, family, "llama", size, quant, 2.0, digest or f"d-{name}")
 
 
-def test_build_quantization_summary_combines_measured_metrics(tmp_path: Path) -> None:
-    benchmark_csv = tmp_path / "benchmark.csv"
-    quality_csv = tmp_path / "quality.csv"
-    schema_csv = tmp_path / "schema.csv"
+def test_same_model_different_quantization_is_valid() -> None:
+    ok, why = validate_variants([_meta("a", quant="Q4_K_M"), _meta("b", quant="Q8_0"), _meta("c", quant="F16")])
+    assert ok is True and "only quantization differs" in why
 
-    pd.DataFrame(
-        [
-            {
-                "model_name": "llama3.2:3b",
-                "total_latency_s": 1.0,
-                "time_to_first_token_s": 0.2,
-                "tokens_per_second": 100.0,
-                "peak_memory_mb": 12000.0,
-            },
-            {
-                "model_name": "llama3.2:3b",
-                "total_latency_s": 2.0,
-                "time_to_first_token_s": 0.3,
-                "tokens_per_second": 90.0,
-                "peak_memory_mb": 12500.0,
-            },
-        ]
-    ).to_csv(benchmark_csv, index=False)
-    pd.DataFrame(
-        [
-            {"model_name": "llama3.2:3b", "quality_score": 4},
-            {"model_name": "llama3.2:3b", "quality_score": 3},
-        ]
-    ).to_csv(quality_csv, index=False)
-    pd.DataFrame(
-        [
-            {"model_name": "llama3.2:3b", "success": True},
-            {"model_name": "llama3.2:3b", "success": True},
-        ]
-    ).to_csv(schema_csv, index=False)
 
-    summary = build_quantization_summary(
-        metadata=[
-            QuantizationMetadata(
-                model_name="llama3.2:3b",
-                architecture="llama",
-                parameters="3.2B",
-                quantization="Q4_K_M",
-                size_gb=2.0,
-            )
-        ],
-        benchmark_csv=benchmark_csv,
-        quality_csv=quality_csv,
-        schema_csv=schema_csv,
-    )
+def test_v1_setup_is_rejected_as_size_comparison() -> None:
+    v1 = [_meta("llama3.2:3b", "llama", "3.2B"), _meta("mistral:7b", "llama", "7.2B"), _meta("qwen2.5:7b", "qwen2", "7.6B")]
+    ok, why = validate_variants(v1)
+    assert ok is False and "not a quantization study" in why
 
-    row = summary.iloc[0]
-    assert row["quantization"] == "Q4_K_M"
-    assert row["avg_latency_s"] == 1.5
-    assert row["avg_ttft_s"] == 0.25
-    assert row["avg_tokens_per_second"] == 95.0
-    assert row["peak_memory_mb"] == 12500.0
-    assert row["avg_quality_score"] == 3.5
-    assert row["json_success_rate"] == 1.0
 
+def test_identical_digests_are_rejected() -> None:
+    ok, _ = validate_variants([_meta("llama3.2:3b", digest="x"), _meta("llama3.2:3b-instruct-q4_K_M", quant="Q8_0", digest="x")])
+    assert ok is False
+
+
+def test_bits_ordering() -> None:
+    assert _meta("a", quant="Q4_K_M").approx_bits == 4
+    assert _meta("a", quant="F16").approx_bits == 16

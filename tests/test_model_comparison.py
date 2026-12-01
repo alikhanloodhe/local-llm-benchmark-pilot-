@@ -1,91 +1,65 @@
-"""Tests for Phase 5 model comparison helpers."""
+"""Fix 7: end-to-end pipeline on a fake client, reports generated from CSVs only."""
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pandas as pd
 
-from app.model_comparison import build_comparison_summary, score_benchmark_outputs
+import run_all
+from app.runtime import GenerationConfig, capture_environment, write_environment
+from app.studies import run_model_comparison, run_quantization, run_temperature
+from tests.fakes import FakeOllama
 
 
-def test_score_benchmark_outputs_writes_quality_scores(tmp_path: Path) -> None:
-    benchmark_csv = tmp_path / "benchmark.csv"
-    quality_csv = tmp_path / "quality.csv"
-    pd.DataFrame(
-        [
-            {
-                "model_name": "llama3.2:3b",
-                "prompt_id": "prompt_01",
-                "prompt_category": "classification",
-                "prompt": "Classify as positive, neutral, or negative: great job.",
-                "response_text": "positive",
-            }
-        ]
-    ).to_csv(benchmark_csv, index=False)
-
-    scores = score_benchmark_outputs(benchmark_csv, quality_csv)
-
-    assert quality_csv.exists()
-    assert scores.iloc[0]["quality_score"] >= 3
-    assert "quality_note" in scores.columns
+def _env(client, models):
+    return capture_environment(client, models, GenerationConfig())
 
 
-def test_build_comparison_summary_merges_metrics(tmp_path: Path) -> None:
-    benchmark_csv = tmp_path / "benchmark.csv"
-    quality_csv = tmp_path / "quality.csv"
-    schema_csv = tmp_path / "schema.csv"
+def test_full_pipeline_and_rescore(tmp_path: Path) -> None:
+    client = FakeOllama()
+    models = ["good:3b", "weak:7b"]
+    env = _env(client, models)
+    write_environment(tmp_path / "environment.json", env)
 
-    pd.DataFrame(
-        [
-            {
-                "model_name": "llama3.2:3b",
-                "total_latency_s": 1.0,
-                "tokens_per_second": 100.0,
-                "peak_memory_mb": 12000.0,
-            },
-            {
-                "model_name": "llama3.2:3b",
-                "total_latency_s": 3.0,
-                "tokens_per_second": 80.0,
-                "peak_memory_mb": 12500.0,
-            },
-        ]
-    ).to_csv(benchmark_csv, index=False)
-    pd.DataFrame(
-        [
-            {"model_name": "llama3.2:3b", "quality_score": 4},
-            {"model_name": "llama3.2:3b", "quality_score": 5},
-        ]
-    ).to_csv(quality_csv, index=False)
-    pd.DataFrame(
-        [
-            {
-                "model_name": "llama3.2:3b",
-                "success": True,
-                "first_attempt_schema_valid": True,
-                "retry_success": False,
-            },
-            {
-                "model_name": "llama3.2:3b",
-                "success": True,
-                "first_attempt_schema_valid": False,
-                "retry_success": True,
-            },
-        ]
-    ).to_csv(schema_csv, index=False)
+    report = run_model_comparison(client=client, models=models, out_dir=tmp_path / "comparison", config=GenerationConfig(),
+                                  env=env, repeats=2, temperature=0.2, extraction_runs=1)
+    summary = pd.read_csv(tmp_path / "comparison" / "summary.csv").set_index("model_name")
 
-    summary = build_comparison_summary(
-        benchmark_csv=benchmark_csv,
-        quality_csv=quality_csv,
-        schema_csv=schema_csv,
-    )
+    # The weak model's wrong train answer / bad formatting must show up as lower correctness.
+    assert summary.loc["good:3b", "correctness_rate"] > summary.loc["weak:7b", "correctness_rate"]
+    assert summary.loc["good:3b", "decode_tps"] > summary.loc["weak:7b", "decode_tps"]
+    assert summary.loc["good:3b", "constrained_final_valid"] == 1.0
+    assert summary.loc["weak:7b", "constrained_hallucinated_due_date"] > 0
+    assert summary.loc["weak:7b", "prompt_only_retries"] > 0
+    assert "decode_tps_ci_low" in summary.columns
 
-    row = summary.iloc[0]
-    assert row["avg_latency_s"] == 2.0
-    assert row["avg_tokens_per_second"] == 90.0
-    assert row["peak_memory_mb"] == 12500.0
-    assert row["avg_quality_score"] == 4.5
-    assert row["json_success_rate"] == 1.0
-    assert row["retry_success_rate"] == 1.0
+    text = report.read_text()
+    assert "95% bootstrap confidence intervals" in text
+    assert "Limitations" in text and "Appendix: every evaluation check" in text
+    assert "## What the data supports" in text
 
+    run_temperature(client=client, models=["good:3b"], out_dir=tmp_path / "temperature", config=GenerationConfig(),
+                    env=env, runs_per_prompt=2)
+    assert "Fully consistent prompts" in (tmp_path / "temperature" / "report.md").read_text()
+
+    # Rescore regenerates identical numbers from CSVs without touching a model.
+    before = (tmp_path / "comparison" / "summary.csv").read_text()
+    (tmp_path / "comparison" / "report.md").unlink()
+    run_all.rescore(tmp_path)
+    assert (tmp_path / "comparison" / "report.md").exists()
+    assert (tmp_path / "comparison" / "summary.csv").read_text() == before
+    assert (tmp_path / "RESULTS.md").exists()
+
+
+def test_quantization_report_labels_invalid_comparison(tmp_path: Path) -> None:
+    client = FakeOllama()   # fake metadata: identical family/size/quant for every tag
+    variants = ["good:3b", "weak:7b"]
+    env = _env(client, variants)
+    report = run_quantization(client=client, variants=variants, out_dir=tmp_path / "q", config=GenerationConfig(), env=env,
+                              repeats=1, temperature=0.2, extraction_runs=1)
+    text = report.read_text()
+    assert "Not a quantization comparison" in text
+    settings = json.loads((tmp_path / "q" / "study_settings.json").read_text())
+    assert settings["is_quantization_study"] is False

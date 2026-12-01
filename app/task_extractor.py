@@ -31,15 +31,26 @@ def build_task_extraction_prompt(
     """Build a schema-grounded prompt for Ollama structured output."""
 
     schema_json = json.dumps(json_schema_for(TaskExtraction), indent=2)
+    # v1 used the literal example "tomorrow 8 PM" here. That string leaked into
+    # outputs for inputs that never mentioned it (a hallucinated due date), so
+    # the rules below avoid concrete example values. The priority/category
+    # rules are explicit so the gold labels in app/extraction_eval.py follow
+    # directly from instructions the model was given.
     prompt = (
         "Convert the user's text into a structured task object.\n\n"
         "Required JSON schema:\n"
         f"{schema_json}\n\n"
         "Rules:\n"
         "- Return only JSON. Do not include markdown fences or commentary.\n"
-        "- Preserve relative dates like 'tomorrow 8 PM' when the user uses them.\n"
-        "- Choose priority from: low, medium, high.\n"
-        "- Choose category from: academic, work, personal, other.\n\n"
+        "- task: a short description of the action itself, without the date or time.\n"
+        "- due_date: copy the date/time wording from the user's text, keeping relative expressions "
+        "relative. Never invent a date or time that the text does not contain. If there is none, "
+        'use "unspecified".\n'
+        "- priority (low, medium, high): use the priority the user states. If they say it is important "
+        "or urgent, use high. If they say it is not urgent or low priority, use low. Otherwise use medium.\n"
+        "- category (academic, work, personal, other): academic = school, courses, research, advisors, "
+        "seminars; work = job, office, colleagues, clients; personal = health, home, errands, shopping, "
+        "bills and finances; other = anything else.\n\n"
         f"User text:\n{user_text}"
     )
 

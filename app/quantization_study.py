@@ -1,209 +1,108 @@
-"""Phase 6 quantization trade-off analysis helpers."""
+"""Quantization study: same base model, different quantization levels.
+
+v1 compared three *different* models that were all Q4_K_M, so quantization
+never varied - it was a model-size comparison confounded by architecture and
+training data. This version runs the full pipeline (benchmark, check-based
+quality, structured extraction) on quantization variants of ONE base model,
+e.g.:
+
+    llama3.2:3b-instruct-q4_K_M  llama3.2:3b-instruct-q8_0  llama3.2:3b-instruct-fp16
+
+`validate_variants` verifies from Ollama metadata that the variants share the
+same family and parameter size and differ in quantization level. If they do
+not, the study is labelled a size/family comparison instead, and the report
+says so.
+"""
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from collections.abc import Sequence
+from dataclasses import asdict, dataclass
 from pathlib import Path
-import re
-import subprocess
 
 import pandas as pd
+
+from app.ollama_client import OllamaClient
+from app.runtime import describe_model
+
+
+DEFAULT_VARIANTS = [
+    "llama3.2:3b-instruct-q4_K_M",
+    "llama3.2:3b-instruct-q8_0",
+    "llama3.2:3b-instruct-fp16",
+]
+
+# Approximate bits per weight, used only to order variants in reports.
+_BITS = {"Q2": 2, "Q3": 3, "Q4": 4, "Q5": 5, "Q6": 6, "Q8": 8, "F16": 16, "BF16": 16, "F32": 32}
 
 
 @dataclass(frozen=True)
 class QuantizationMetadata:
-    """Local Ollama model metadata relevant to quantization analysis."""
-
     model_name: str
-    architecture: str
-    parameters: str
-    quantization: str
+    family: str | None
+    gguf_architecture: str | None
+    parameter_size: str | None
+    quantization: str | None
     size_gb: float | None = None
+    digest: str | None = None
+
+    @property
+    def approx_bits(self) -> float | None:
+        if not self.quantization:
+            return None
+        key = self.quantization.upper().split("_")[0]
+        return _BITS.get(key)
 
 
-def parse_ollama_show(model_name: str, output: str, *, size_gb: float | None = None) -> QuantizationMetadata:
-    """Parse `ollama show` text output into structured metadata."""
-
+def metadata_from_description(info: dict) -> QuantizationMetadata:
     return QuantizationMetadata(
-        model_name=model_name,
-        architecture=_extract_field(output, "architecture"),
-        parameters=_extract_field(output, "parameters"),
-        quantization=_extract_field(output, "quantization"),
-        size_gb=size_gb,
+        model_name=info["model_name"],
+        family=info.get("family"),
+        gguf_architecture=info.get("gguf_architecture"),
+        parameter_size=info.get("parameter_size"),
+        quantization=info.get("quantization_level"),
+        size_gb=info.get("size_gb"),
+        digest=info.get("digest"),
     )
 
 
-def load_local_model_metadata(models: list[str]) -> list[QuantizationMetadata]:
-    """Read metadata for locally installed Ollama models."""
+def load_model_metadata(client: OllamaClient, models: Sequence[str]) -> list[QuantizationMetadata]:
+    return [metadata_from_description(describe_model(client, model)) for model in models]
 
-    sizes = _model_sizes_from_ollama_list()
-    metadata: list[QuantizationMetadata] = []
-    for model in models:
-        output = subprocess.check_output(["ollama", "show", model], text=True)
-        metadata.append(parse_ollama_show(model, output, size_gb=sizes.get(model)))
-    return metadata
+
+def validate_variants(metadata: Sequence[QuantizationMetadata]) -> tuple[bool, str]:
+    """(is_quantization_study, explanation)."""
+
+    families = {m.family for m in metadata}
+    sizes = {m.parameter_size for m in metadata}
+    quants = [m.quantization for m in metadata]
+    digests = [m.digest for m in metadata if m.digest]
+    if len(digests) != len(set(digests)):
+        return False, "Two of the given tags point to the same model digest (identical weights)."
+    if len(families) != 1 or len(sizes) != 1:
+        return False, (
+            f"Variants differ in family {sorted(map(str, families))} or parameter size "
+            f"{sorted(map(str, sizes))}; this is a model size/family comparison, not a quantization study."
+        )
+    if len(set(quants)) != len(quants):
+        return False, f"Quantization levels are not all different: {quants}."
+    return True, (
+        f"All variants are {next(iter(families))} {next(iter(sizes))}; only quantization differs ({', '.join(map(str, quants))})."
+    )
 
 
 def build_quantization_summary(
     *,
-    metadata: list[QuantizationMetadata],
-    benchmark_csv: Path,
-    quality_csv: Path,
-    schema_csv: Path,
+    metadata: Sequence[QuantizationMetadata],
+    comparison_summary: pd.DataFrame,
 ) -> pd.DataFrame:
-    """Combine model metadata with measured performance, reliability, and quality."""
+    """Join metadata onto the comparison summary and order by bits per weight."""
 
-    benchmark = pd.read_csv(benchmark_csv)
-    quality = pd.read_csv(quality_csv)
-    schema = pd.read_csv(schema_csv)
-    metadata_frame = pd.DataFrame([item.__dict__ for item in metadata])
-
-    benchmark_summary = (
-        benchmark.groupby("model_name")
-        .agg(
-            avg_latency_s=("total_latency_s", "mean"),
-            avg_ttft_s=("time_to_first_token_s", "mean"),
-            avg_tokens_per_second=("tokens_per_second", "mean"),
-            peak_memory_mb=("peak_memory_mb", "max"),
-        )
-        .reset_index()
-    )
-    quality_summary = (
-        quality.groupby("model_name")
-        .agg(avg_quality_score=("quality_score", "mean"))
-        .reset_index()
-    )
-    schema_summary = (
-        schema.groupby("model_name")
-        .agg(json_success_rate=("success", "mean"))
-        .reset_index()
-    )
-
-    summary = (
-        metadata_frame.merge(benchmark_summary, on="model_name")
-        .merge(quality_summary, on="model_name")
-        .merge(schema_summary, on="model_name")
-    )
-
-    summary["quality_per_latency"] = summary["avg_quality_score"] / summary["avg_latency_s"]
-    return summary.round(
-        {
-            "size_gb": 2,
-            "avg_latency_s": 4,
-            "avg_ttft_s": 4,
-            "avg_tokens_per_second": 4,
-            "peak_memory_mb": 2,
-            "avg_quality_score": 2,
-            "json_success_rate": 4,
-            "quality_per_latency": 4,
-        }
-    )
-
-
-def write_quantization_report(
-    *,
-    summary: pd.DataFrame,
-    output_path: Path,
-    summary_csv: Path,
-) -> None:
-    """Write the Phase 6 markdown analysis with actual measured numbers."""
-
-    fastest = summary.sort_values("avg_latency_s").iloc[0]
-    highest_quality = summary.sort_values("avg_quality_score", ascending=False).iloc[0]
-    lowest_memory = summary.sort_values("peak_memory_mb").iloc[0]
-    installed_quantizations = ", ".join(sorted(summary["quantization"].dropna().unique()))
-
-    lines = [
-        "# Quantization Trade-off Analysis",
-        "",
-        "## Quantization Availability",
-        "",
-        f"The locally installed Ollama models all report quantization `{installed_quantizations}`. No separate non-quantized, Q5, or alternative Q4 tags were installed locally for the same model families, so this study compares the available Q4_K_M builds by size and family rather than claiming a direct default-vs-Q5 tag comparison.",
-        "",
-        f"Summary CSV: `{summary_csv}`",
-        "",
-        "## Results",
-        "",
-        _markdown_table(
-            [
-                "Model",
-                "Params",
-                "Quant",
-                "Size",
-                "Avg latency",
-                "Avg TTFT",
-                "Avg tok/s",
-                "Peak memory",
-                "JSON success",
-                "Quality",
-            ],
-            [
-                [
-                    row["model_name"],
-                    row["parameters"],
-                    row["quantization"],
-                    f"{row['size_gb']:.1f} GB" if pd.notna(row["size_gb"]) else "unknown",
-                    f"{row['avg_latency_s']:.2f} s",
-                    f"{row['avg_ttft_s']:.2f} s",
-                    f"{row['avg_tokens_per_second']:.2f}",
-                    f"{row['peak_memory_mb']:,.0f} MB",
-                    f"{row['json_success_rate'] * 100:.1f}%",
-                    f"{row['avg_quality_score']:.2f}/5",
-                ]
-                for _, row in summary.iterrows()
-            ],
-        ),
-        "",
-        "## Answers",
-        "",
-        f"- Does a smaller quantized model respond faster? Yes. `{fastest['model_name']}` had the lowest average latency at {fastest['avg_latency_s']:.2f}s and the highest throughput at {fastest['avg_tokens_per_second']:.2f} tokens/sec.",
-        f"- Does quality drop noticeably? Somewhat. `{highest_quality['model_name']}` had the highest average quality score at {highest_quality['avg_quality_score']:.2f}/5, while the smaller `{fastest['model_name']}` was close at {fastest['avg_quality_score']:.2f}/5 and much faster.",
-        f"- Does memory usage improve? Yes. `{lowest_memory['model_name']}` had the lowest observed peak memory at {lowest_memory['peak_memory_mb']:,.0f} MB.",
-        "- Is Q4 enough for practical use? For this project, yes. All measured Q4_K_M models achieved 100% JSON success on the structured extraction check, and average quality stayed in the acceptable-to-good range.",
-        "",
-        "## Conclusion",
-        "",
-        f"`{highest_quality['model_name']}` produced the strongest average output-quality score, but it was slower and used more memory than `{fastest['model_name']}`. `{fastest['model_name']}` was the best fit for a lightweight offline assistant because it delivered much faster responses with only a small quality trade-off. The available Q4_K_M quantized builds were practical for local use on this laptop, especially for structured extraction and everyday assistant tasks.",
-        "",
-    ]
-
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-    output_path.write_text("\n".join(lines), encoding="utf-8")
+    meta = pd.DataFrame([{**asdict(m), "approx_bits": m.approx_bits} for m in metadata])
+    summary = meta.merge(comparison_summary, on="model_name", how="left")
+    return summary.sort_values("approx_bits", na_position="last").reset_index(drop=True)
 
 
 def write_summary_csv(summary: pd.DataFrame, output_path: Path) -> None:
-    """Persist quantization summary metrics."""
-
     output_path.parent.mkdir(parents=True, exist_ok=True)
     summary.to_csv(output_path, index=False)
-
-
-def _extract_field(output: str, field: str) -> str:
-    match = re.search(rf"^\s*{re.escape(field)}\s+(.+?)\s*$", output, flags=re.MULTILINE)
-    return match.group(1).strip() if match else "unknown"
-
-
-def _model_sizes_from_ollama_list() -> dict[str, float]:
-    output = subprocess.check_output(["ollama", "list"], text=True)
-    sizes: dict[str, float] = {}
-    for line in output.splitlines()[1:]:
-        parts = line.split()
-        if len(parts) < 4:
-            continue
-        name = parts[0]
-        try:
-            size_value = float(parts[2])
-        except ValueError:
-            continue
-        unit = parts[3].upper()
-        sizes[name] = size_value / 1024 if unit == "MB" else size_value
-    return sizes
-
-
-def _markdown_table(header: list[str], rows: list[list[str]]) -> str:
-    table = ["| " + " | ".join(header) + " |"]
-    table.append("|" + "|".join(["---"] * len(header)) + "|")
-    for row in rows:
-        table.append("| " + " | ".join(row) + " |")
-    return "\n".join(table)
-

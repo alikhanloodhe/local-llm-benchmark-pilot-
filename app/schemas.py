@@ -45,8 +45,10 @@ class ChatResponse(BaseModel):
     total_duration_s: float | None = None
     load_duration_s: float | None = None
     prompt_eval_count: int | None = None
+    prompt_eval_duration_s: float | None = None
     eval_count: int | None = None
     eval_duration_s: float | None = None
+    done_reason: str | None = None
 
     @property
     def tokens_per_second(self) -> float | None:
@@ -65,7 +67,7 @@ class ModelInfo(BaseModel):
 
 
 class BenchmarkRequest(BaseModel):
-    """Request body for a Phase 2 benchmark run."""
+    """Request body for a benchmark run."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -77,7 +79,25 @@ class BenchmarkRequest(BaseModel):
 
 
 class BenchmarkResult(BaseModel):
-    """One measured prompt completion with Phase 2 performance metrics."""
+    """One measured prompt completion.
+
+    Timing fields come from two sources:
+    - client-side wall clock: `time_to_first_token_s`, `total_latency_s`
+    - Ollama's own counters: `output_tokens`, `tokens_per_second` (decode
+      speed = eval_count / eval_duration), `prefill_tokens_per_second`,
+      `load_duration_s`.
+
+    Memory fields:
+    - `model_resident_mb` / `model_vram_mb`: Ollama's accounting of memory held
+      by the loaded model (weights + KV cache + graph) from `GET /api/ps`.
+      This is the primary memory metric.
+    - `ollama_rss_peak_mb`: peak summed RSS of all Ollama processes sampled
+      during generation (secondary; on Apple Silicon Metal allocations may not
+      be fully visible in RSS).
+    - `system_memory_used_mb`: whole-machine used memory before the request.
+      Context only - it includes every other application and must not be
+      attributed to the model.
+    """
 
     model_name: str
     prompt_id: str
@@ -91,10 +111,21 @@ class BenchmarkResult(BaseModel):
     time_to_first_token_s: float | None
     total_latency_s: float
     tokens_per_second: float
-    memory_before_mb: float
-    memory_after_mb: float
-    peak_memory_mb: float
     response_text: str
+    seed: int | None = None
+    num_ctx: int | None = None
+    num_predict: int | None = None
+    block_position: int | None = None
+    prompt_position: int | None = None
+    prefill_tokens_per_second: float | None = None
+    load_duration_s: float | None = None
+    cold_load: bool | None = None
+    done_reason: str | None = None
+    truncated: bool | None = None
+    model_resident_mb: float | None = None
+    model_vram_mb: float | None = None
+    ollama_rss_peak_mb: float | None = None
+    system_memory_used_mb: float | None = None
 
 
 class StructuredSummary(BaseModel):

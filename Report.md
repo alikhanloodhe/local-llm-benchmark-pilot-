@@ -1,387 +1,163 @@
-# Local LLMs: Performance and Trade-off Analysis
+# Local LLMs on Apple Silicon: Study Design and Methodology (v2)
 
-## 1. Introduction
+This document describes **how** the comparison is done and why each choice was made.
+The **numbers** are produced by the pipeline and live in the generated reports
+(`reports/runs/<timestamp>/RESULTS.md`). They are deliberately not copied here, so this
+document and the data can never disagree.
 
-This report documents an empirical study of running large language models (LLMs) locally on Apple Silicon using [Ollama](https://ollama.com). It covers inference benchmarking, structured JSON output reliability, temperature sensitivity, model comparison, and quantization trade-offs, concluding with a working FastAPI assistant application.
+## 1. Research questions
+
+1. **Speed:** How fast does each model generate on this laptop (decode tok/s, time to first token)?
+2. **Memory:** How much memory does each model hold while serving?
+3. **Quality:** How often does each model give *verifiably correct* answers and follow explicit instructions?
+4. **Structured output:** How accurately does each model extract a task into a fixed schema, and can it produce valid JSON without constrained decoding?
+5. **Temperature:** Does T=0.7 versus T=0 change validity, accuracy or consistency?
+6. **Quantization:** For one base model, what do Q4_K_M, Q8_0 and F16 cost and gain?
 
 ## 2. Environment
 
-### 2.1 Locally Installed Models
+Recorded automatically per run in `environment.json` and in every report: hardware model,
+CPU, memory, power state, macOS, Python, Ollama version, and for each model its family,
+parameter size, quantization level, disk size and **digest** (which pins the exact weights).
 
-The models were installed and served locally through Ollama. The output of `ollama list` is shown below:
+Development machine: MacBook Pro, Apple M4 Pro (14-core CPU, 20-core GPU), 24 GB unified memory.
 
-```text
-NAME           ID              SIZE      MODIFIED
-mistral:7b     6577803aa9a0    4.4 GB    27 hours ago
-llama3.2:3b    a80c4f17acd5    2.0 GB    2 days ago
-qwen2.5:7b     845dbda0ea48    4.7 GB    1 week ago
-```
+## 3. Models
 
-### 2.2 Runtime
-
-| Component | Version |
+| Role | Models |
 |---|---|
-| Python | 3.11.15 |
-| Inference runtime | Ollama |
+| Comparison | `llama3.2:3b` (Meta), `mistral:7b` (Mistral AI), `qwen2.5:7b` (Alibaba): three different families, all Q4_K_M |
+| Quantization | `llama3.2:3b-instruct-q4_K_M`, `-q8_0`, `-fp16`: one model, three precisions |
 
-### 2.3 System Information
+Note: Ollama reports `general.architecture = llama` for Mistral 7B because it reuses the
+Llama tensor layout. That is a file-format detail; Mistral is not a Llama-family model.
 
-| Component | Specification |
-|---|---|
-| Model Name | MacBook Pro |
-| Chip | Apple M4 Pro |
-| CPU Cores | 14 total (10 performance, 4 efficiency) |
-| GPU Cores | 20 |
-| Graphics API | Metal 4 |
-| Memory | 24 GB Unified Memory |
-| Operating System | macOS 26.5.1 (Tahoe) |
+## 4. Run design
 
-## Phase 2: Inference Benchmarking
-
-I benchmarked `llama3.2:3b` locally with a 30-prompt set covering:
-
-- summarization
-- reasoning
-- classification
-- JSON extraction
-- coding
-- rewriting
-- instruction following
-- multi-step planning
-
-The benchmark uses Ollama streaming so it can measure time to first token.
-
-Metrics recorded for each prompt:
-
-- model name
-- prompt ID
-- prompt category
-- temperature
-- estimated input tokens
-- prompt length in characters
-- output tokens
-- time to first token
-- total latency
-- tokens per second
-- memory before generation
-- memory after generation
-- peak memory during generation
-- response text
-
-Benchmark output:
-
-- CSV: `reports/benchmark_results.csv`
-- Latency chart: `reports/charts/latency_by_model.png`
-- Throughput chart: `reports/charts/tokens_per_second_by_model.png`
-- Memory chart: `reports/charts/memory_usage_by_model.png`
-
-Summary for the first full run:
-
-| Model | Prompts | Avg total latency | Avg time to first token | Avg tokens/sec | Avg peak memory |
-|---|---:|---:|---:|---:|---:|
-| `llama3.2:3b` | 30 | 2.19 s | 0.20 s | 95.64 | 13,813.50 MB |
-
-![Latency by model](reports/charts/latency_by_model.png)
-
-![Tokens per second by model](reports/charts/tokens_per_second_by_model.png)
-
-![Memory usage by model](reports/charts/memory_usage_by_model.png)
-
-## Phase 3: Structured JSON Output
-
-I added a production-style structured extraction endpoint:
-
-`POST /extract-task`
-
-The endpoint converts messy user text into a validated task object.
-
-Example input:
-
-```json
-{
-  "model": "llama3.2:3b",
-  "text": "Remind me to submit my AI assignment tomorrow at 8 PM and mark it high priority."
-}
-```
-
-Expected success response:
-
-```json
-{
-  "success": true,
-  "data": {
-    "task": "Submit AI assignment",
-    "due_date": "tomorrow 8 PM",
-    "priority": "high",
-    "category": "academic"
-  },
-  "error": null,
-  "raw_output": null
-}
-```
-
-Validation schema:
-
-- `task`: non-empty string
-- `due_date`: non-empty string
-- `priority`: one of `low`, `medium`, `high`
-- `category`: one of `academic`, `work`, `personal`, `other`
-
-Pipeline:
-
-1. Prompt the model with the task text and JSON schema.
-2. Pass the same schema through Ollama's `format` field.
-3. Parse the model output as JSON.
-4. Validate it with Pydantic.
-5. If validation fails, retry once with error feedback.
-6. If the retry fails, return a graceful failure response.
-
-Graceful failure response:
-
-```json
-{
-  "success": false,
-  "data": null,
-  "error": "Model failed to return valid JSON after retry.",
-  "raw_output": "..."
-}
-```
-
-## Temperature Reliability Study
-
-I tested model randomness using the structured task extraction pipeline from Phase 3.
-
-Experiment setup:
-
-- Model: `llama3.2:3b`
-- Prompts: 10 messy task-extraction prompts
-- Temperatures: `0.0` and `0.7`
-- Runs per prompt per temperature: 3
-- Total generations: 60
-- Schema: Pydantic `TaskExtraction`
-- Retry policy: retry once if JSON parsing or schema validation fails
-
-Files generated:
-
-- Detailed results: `reports/temperature_reliability_results.csv`
-- Summary: `reports/temperature_reliability_summary.csv`
-- Variation examples: `reports/temperature_variation_examples.md`
-
-Results:
-
-| Temperature | Generations | Final schema failure rate | First-attempt schema failure rate | Avg latency | Unique successful outputs | Avg unique outputs per prompt | Answer consistency |
-|---:|---:|---:|---:|---:|---:|---:|---:|
-| 0.0 | 30 | 0.00 | 0.00 | 0.6235 s | 10 | 1.0 | 1.0000 |
-| 0.7 | 30 | 0.00 | 0.00 | 0.5612 s | 23 | 2.3 | 0.5667 |
-
-Finding:
-
-Temperature `0.0` was fully deterministic in this run. Each of the 10 prompts produced one consistent validated JSON object across all three runs.
-
-Temperature `0.7` still passed schema validation in this structured-output setup, but it produced much more variation. Across the same 10 prompts, it produced 23 unique successful JSON outputs, and every prompt had more than one unique output across the three runs.
-
-Example variation at temperature `0.7`:
-
-Prompt:
-
-```text
-Remind me to submit my AI assignment tomorrow at 8 PM and mark it high priority.
-```
-
-Output 1:
-
-```json
-{"category": "academic", "due_date": "tomorrow 8 PM", "priority": "high", "task": "Submit my AI assignment tomorrow at 8 PM"}
-```
-
-Output 2:
-
-```json
-{"category": "academic", "due_date": "tomorrow 8 PM", "priority": "high", "task": "Submit my AI assignment"}
-```
-
-Another example:
-
-Prompt:
-
-```text
-I need to book a dentist appointment sometime next week, not urgent.
-```
-
-Output 1:
-
-```json
-{"category": "other", "due_date": "next week", "priority": "low", "task": "Book dentist appointment"}
-```
-
-Output 2:
-
-```json
-{"category": "other", "due_date": "next week", "priority": "medium", "task": "Book a dentist appointment"}
-```
-
-Output 3:
-
-```json
-{"category": "other", "due_date": "next week", "priority": "low", "task": "book a dentist appointment"}
-```
-
-Conclusion:
-
-For structured extraction, temperature `0.0` is safer when repeatability matters. Temperature `0.7` can still follow the schema when Ollama's `format` field and Pydantic validation are used, but it is less consistent in field wording and sometimes semantic choices, such as priority.
-
-## Phase 5: Model Comparison Study
-
-I compared three locally installed Ollama models on the same MacBook Pro hardware:
-
-- `llama3.2:3b`
-- `mistral:7b`
-- `qwen2.5:7b`
-
-`qwen2.5:7b` was used as the third model because it was already installed locally. It gives a different model family comparison, although it is 7B rather than the suggested 3B-4B range.
-
-Full report:
-
-`reports/model_comparison.md`
-
-Generated files:
-
-- `reports/model_comparison_benchmark_results.csv`
-- `reports/model_comparison_schema_results.csv`
-- `reports/model_quality_scores.csv`
-- `reports/model_comparison_summary.csv`
-- `reports/model_comparison_charts/latency_by_model.png`
-- `reports/model_comparison_charts/tokens_per_second_by_model.png`
-- `reports/model_comparison_charts/memory_usage_by_model.png`
-
-Standard evaluation table:
-
-| Metric | `llama3.2:3b` | `mistral:7b` | `qwen2.5:7b` |
-|---|---:|---:|---:|
-| Avg latency | 2.06 s | 3.81 s | 4.83 s |
-| Avg tokens/sec | 100.58 | 52.81 | 51.07 |
-| Peak memory | 13,948 MB | 14,751 MB | 15,177 MB |
-| JSON success rate | 100.0% | 100.0% | 100.0% |
-| Retry success rate | N/A, no retries needed | N/A, no retries needed | N/A, no retries needed |
-| Avg quality score | 3.77/5 | 3.80/5 | 3.60/5 |
-
-Best use case:
-
-- `llama3.2:3b`: fastest local assistant responses
-- `mistral:7b`: quality-focused reasoning and writing
-- `qwen2.5:7b`: balanced general local tasks, but slower and heavier in this run
-
-Main finding:
-
-`llama3.2:3b` was clearly the fastest model on this laptop and produced roughly double the throughput of the two 7B models. `mistral:7b` had the highest average output quality score, but only slightly above `llama3.2:3b`. All three models succeeded on structured JSON extraction after validation, and none needed a retry in this run.
-
-## Quantization Trade-off Analysis
-
-I checked the local Ollama metadata for the installed models:
-
-| Model | Parameters | Quantization | Local size |
-|---|---:|---|---:|
-| `llama3.2:3b` | 3.2B | Q4_K_M | 2.0 GB |
-| `mistral:7b` | 7.2B | Q4_K_M | 4.4 GB |
-| `qwen2.5:7b` | 7.6B | Q4_K_M | 4.7 GB |
-
-Important limitation:
-
-All installed Ollama models are already `Q4_K_M`. I did not have separate non-quantized, Q5, or alternate Q4 tags installed for the same model families, so this phase compares the available Q4_K_M builds by model size and family. I did not claim a direct default-vs-Q5 comparison that was not actually run.
-
-Generated files:
-
-- `reports/quantization_tradeoff_analysis.md`
-- `reports/quantization_summary.csv`
-
-Measured trade-off table:
-
-| Model | Avg latency | Avg first-token latency | Avg tokens/sec | Peak memory | JSON success | Avg quality |
-|---|---:|---:|---:|---:|---:|---:|
-| `llama3.2:3b` | 2.06 s | 0.20 s | 100.58 | 13,948 MB | 100.0% | 3.77/5 |
-| `mistral:7b` | 3.81 s | 0.23 s | 52.81 | 14,751 MB | 100.0% | 3.80/5 |
-| `qwen2.5:7b` | 4.83 s | 0.33 s | 51.07 | 15,177 MB | 100.0% | 3.60/5 |
-
-Answers:
-
-- Does a smaller quantized model respond faster? Yes. `llama3.2:3b` had the lowest average latency and highest throughput.
-- Does quality drop noticeably? Only slightly in this run. `mistral:7b` scored highest at 3.80/5, while `llama3.2:3b` was close at 3.77/5.
-- Does memory usage improve? Yes. `llama3.2:3b` had the lowest local model size and lowest observed peak memory.
-- Is Q4 enough for practical use? Yes for this project. All measured Q4_K_M models reached 100% JSON success, and the quality scores stayed in the acceptable-to-good range.
-
-Conclusion:
-
-`mistral:7b` produced slightly better average quality, but used more memory and was much slower than `llama3.2:3b`. `llama3.2:3b` was faster and more suitable for a lightweight offline assistant. The available Q4_K_M quantized variants improved practicality for local use by keeping model sizes manageable, with only a small quality trade-off in this measured setup.
-
-## Phase 7: Final Assistant Application
-
-I turned the benchmark project into a usable FastAPI mini-product.
-
-Final backend endpoints:
-
-| Method | Endpoint | Purpose |
+| Control | Implementation | Why |
 |---|---|---|
-| GET | `/health` | API health check |
-| GET | `/models` | List locally available Ollama models |
-| POST | `/chat` | General offline assistant chat |
-| POST | `/summarize` | Summarize user-provided text |
-| POST | `/classify` | Classify text into allowed labels using structured JSON |
-| POST | `/extract-task` | Extract a validated task object from messy text |
-| POST | `/benchmark` | Run benchmark prompts and log rows to CSV |
-| GET | `/benchmark/results` | Export logged benchmark rows |
+| Isolation | All models unloaded before each block (`keep_alive=0`) | Memory and speed are measured with only one model resident |
+| Warm-up | One untimed request per block; load time reported separately | Model load (1–4 s) would otherwise inflate the first TTFT |
+| Counterbalancing | Model order shuffled every repetition; prompt order shuffled within each block | Removes systematic order and thermal effects |
+| Repetition | 3 repetitions × 30 prompts per model (configurable) | Measures run-to-run variance; feeds the CIs |
+| Fixed settings | `num_ctx=4096`, `num_predict=1024`, seed = 1234 + repetition | KV-cache memory depends on `num_ctx`; capped outputs are flagged; runs are replayable |
+| Temperature | 0.2 for the benchmark, 0 for extraction, 0 vs 0.7 for the temperature study | |
 
-Final features:
+## 5. Metrics
 
-- offline inference through Ollama
-- model selection per request
-- temperature control
-- structured JSON mode through Ollama's `format` field
-- Pydantic validation
-- retry on invalid structured output
-- benchmark logging to `reports/benchmark_results.csv`
-- CSV export through `GET /benchmark/results`
-- model comparison reports
-- temperature reliability study
-- quantization trade-off study
+### 5.1 Speed
+- **Decode tokens/sec** = `eval_count / eval_duration` from Ollama. This is the primary speed
+  metric because it doesn't depend on how long an answer the model chooses to write.
+- **Time to first token**: client wall clock from request to first streamed token, after warm-up.
+  It includes prompt prefill. Reported as a median, because it is right-skewed.
+- **End-to-end latency**: reported for user-experience context, *alongside mean output tokens and
+  ms per output token*, because a model that writes twice as much takes twice as long.
 
-Example task extraction request:
+### 5.2 Memory
+- **Model resident memory**: Ollama's `/api/ps` `size` (weights + KV cache + compute graph) and
+  `size_vram` (the part placed on the Metal GPU). This is the primary metric.
+- **Ollama process RSS (peak)**: secondary. On Apple Silicon, Metal allocations may not be fully
+  visible in RSS.
+- Whole-machine used RAM is recorded only as context and is never attributed to a model.
 
-```json
-{
-  "model": "llama3.2:3b",
-  "text": "Remind me to submit my AI assignment tomorrow at 8 PM and mark it high priority."
-}
-```
+### 5.3 Quality: check-based, not opinion-based
+Each of the 30 prompts carries explicit checks (listed in full in each report's appendix):
 
-Example successful response:
+| Kind | What it verifies | Examples |
+|---|---|---|
+| **Correctness** | An objectively right answer | Train problem → 12:00 PM; 30×2.5+12 → 87 s; gold class label; JSON field values; generated code **executed** against unit tests / FastAPI TestClient / pandas |
+| **Constraint** | An explicit instruction was obeyed | Exactly 3 bullets; exactly 3 words; label only; JSON only; ≤ 50 words; ends with "Final answer:" |
+| **Coverage** | Required content is mentioned | Summary mentions privacy, internet dependence and hardware |
 
-```json
-{
-  "success": true,
-  "data": {
-    "task": "Submit AI assignment",
-    "due_date": "tomorrow 8 PM",
-    "priority": "high",
-    "category": "academic"
-  },
-  "error": null,
-  "raw_output": null
-}
-```
+Each response gets pass rates per kind. Correctness and coverage are never mixed, so
+keyword matching can't inflate the correctness numbers. Reasoning answers are read from the
+model's own "Final answer:" line, so a correct number that appears only in the working
+doesn't count.
 
-Final README:
+### 5.4 Structured extraction
+Ten task descriptions with gold labels. Gold `priority`/`category` follow from explicit rules
+given to the model in the prompt (e.g. "not urgent → low", "bills and finances → personal").
 
-The README has been rewritten as an engineering report with:
+| Metric | Definition |
+|---|---|
+| Field accuracy | All four fields correct (priority, category, due date tokens, task tokens). Failures count as wrong. |
+| Invented due date | The due date contains a word or number absent from the input text |
+| First-attempt validity | Raw output parses as schema-valid JSON (strict, no fence stripping) |
+| Lenient validity | Valid after stripping markdown fences, which separates formatting noise from schema errors |
+| Retry recovery | Share of first-attempt failures fixed by one retry with the validation error |
 
-1. problem statement
-2. system architecture
-3. models tested
-4. hardware
-5. benchmark methodology
-6. results
-7. structured output reliability
-8. temperature study
-9. quantization study
-10. key findings
-11. how to run
-12. future work
+Two decoding modes:
+- **`constrained`**: schema passed in Ollama's `format`. Grammar-constrained decoding makes the
+  output schema-valid **by construction**, so only accuracy is informative here.
+- **`prompt_only`**: no `format`. This measures the model's own ability to produce valid JSON, and is
+  the only mode in which the retry logic is actually exercised.
+
+### 5.5 Consistency (temperature study)
+| Metric | Definition |
+|---|---|
+| Fully consistent prompts | Share of prompts where *every* run returned identical JSON |
+| Label-consistent prompts | Share of prompts where every run agreed on priority and category |
+| Mean modal agreement | Per prompt, the share of runs equal to the most common output, averaged over prompts. This is **not** "share of prompts consistent". |
+
+### 5.6 Statistics
+- **Unit of analysis = prompt.** Repeated runs of one prompt aren't independent, so they're
+  averaged within a prompt before bootstrapping over prompts (5,000 resamples, percentile 95% CI).
+- **Pairwise comparisons** use paired differences on the same prompts, with a bootstrap CI and
+  win/tie/loss counts.
+- **Decision rule:** a difference is reported as a finding only if its 95% CI excludes zero.
+  Otherwise the generated report says "not distinguishable on this benchmark".
+
+## 6. Threats to validity
+
+| Threat | Mitigation / status |
+|---|---|
+| Small sample (30 prompts, 10 extraction inputs) | CIs shown everywhere; no claims without a CI that excludes zero |
+| Checks verify narrow properties | Correctness, constraint and coverage reported separately; no fluency or helpfulness score is claimed |
+| Prompt-set design bias (the author wrote the prompts and checks) | Every check is published in the report appendix; `--rescore` re-scores saved outputs after any check change |
+| Constrained decoding masks JSON ability | Separate `prompt_only` mode |
+| Output length confounds latency | Decode tok/s as the primary speed metric; output length reported |
+| Background load / thermal state | Randomized blocks, repeats, power state recorded; run on AC with apps closed |
+| Chat templates differ per model | Inherent to comparing models; input token counts are recorded per row |
+| Generalization | One machine, one Ollama version, recorded in `environment.json` |
+| Executing model-written code | Runs in a separate interpreter with a timeout in a temp directory; disable with `--no-code-exec` |
+
+## 7. Anticipated questions
+
+**"How do you know model X is faster, not just lucky?"**
+Three repetitions in shuffled order with warm-up. Decode speed is compared on the same 30 prompts,
+and the paired-difference CI is in the report. If it includes zero, the report says so.
+
+**"Your quality score is just your opinion."**
+No human or LLM judgment is involved. Each point comes from a check that either matches a known
+answer (arithmetic, labels, JSON values), executes the model's code against tests, or verifies an
+explicit instruction (counts, format). Every check is listed in the appendix, and the raw responses
+are in `quality_scores.csv`, so anyone can re-check a single decision.
+
+**"100% JSON validity: isn't that just the `format` parameter?"**
+Yes, and the report says exactly that. Validity is only claimed as a model property in
+`prompt_only` mode. In `constrained` mode the reported metric is accuracy.
+
+**"Why is memory similar across models?" / "How did you measure memory?"**
+It's Ollama's own per-model accounting (`/api/ps`) at a fixed 4,096-token context, with all other
+models unloaded. v1 used whole-system RAM, which is why its numbers were meaningless.
+
+**"Is this a quantization study?"**
+Only the quantization section is, because it compares precisions of one base model. The
+three-model comparison varies family and size with quantization held fixed. The pipeline checks
+the variants' metadata and relabels the study if they don't share a base model.
+
+**"Why should I believe these numbers match the code?"**
+Reports are generated from the run's CSVs, with no hand editing. `python run_all.py --rescore <run>`
+regenerates every table from the raw data, and `environment.json` pins model digests and settings.
+
+**"What changed from v1?"**
+See `reports/archive_v1_invalid/README.md`: invalid quality scoring, system-wide memory, a
+constrained-decoding artefact reported as reliability, a mis-described consistency metric, a
+quantization study with no quantization variation, single unwarmed runs, and inconsistent
+hand-edited reports.
+
+## 8. Results
+
+Run `python run_all.py`, then read `reports/runs/<timestamp>/RESULTS.md`. When you write up
+findings, quote the estimate **with its CI**, and only state a ranking when the paired comparison
+says "distinguishable".

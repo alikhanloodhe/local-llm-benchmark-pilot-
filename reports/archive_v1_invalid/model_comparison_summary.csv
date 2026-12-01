@@ -1,0 +1,4 @@
+model_name,avg_latency_s,avg_tokens_per_second,peak_memory_mb,avg_quality_score,json_success_rate,retry_success_count,retry_attempt_count,retry_success_rate
+llama3.2:3b,2.0288,100.544,13688.52,3.77,1.0,0,0,
+mistral:7b,3.9557,51.8195,13633.75,3.8,1.0,0,0,
+qwen2.5:7b,5.2427,47.9644,13456.45,3.63,1.0,0,0,
